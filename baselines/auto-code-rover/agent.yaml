@@ -1,0 +1,6 @@
+name: auto_code_rover_baseline
+agent_class: SequentialAgent
+description: Baseline in the style of AutoCodeRover. One stage collects context with AST-based search, the next writes the patch.
+sub_agents:
+  - config_path: sub_agents/context_retriever.yaml
+  - config_path: sub_agents/patch_writer.yaml

@@ -1,0 +1,9 @@
+name: patch_selector
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Selects a candidate with regression tests and submits it.
+instruction: !include ../prompts/patch_selector.md
+include_contents: none
+tools:
+  - run_command
+  - submit_patch
+generate_content_config: !include ../configs/sampling.yaml

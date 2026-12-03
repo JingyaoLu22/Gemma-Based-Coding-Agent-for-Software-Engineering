@@ -1,0 +1,10 @@
+name: patch_writer
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Writes the patch for the locations found by the context retriever.
+instruction: !include ../prompts/patch_writer.md
+tools:
+  - read_file
+  - edit_file
+  - write_file
+  - submit_patch
+generate_content_config: !include ../configs/sampling.yaml

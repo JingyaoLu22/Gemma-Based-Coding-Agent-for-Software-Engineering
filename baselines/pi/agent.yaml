@@ -1,0 +1,15 @@
+name: pi_baseline
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Baseline in the style of the pi coding agent. Four tools (read, write, edit, bash) and a short system prompt.
+instruction: !include prompts/system.md
+tools:
+  - read_file
+  - write_file
+  - edit_file
+  - run_command
+  - submit_patch
+generate_content_config:
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 64
+  max_output_tokens: 8192

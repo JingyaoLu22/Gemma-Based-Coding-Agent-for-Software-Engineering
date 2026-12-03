@@ -1,0 +1,9 @@
+name: element_locator
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Names the classes, functions and lines that have to change.
+instruction: !include ../prompts/element_locator.md
+include_contents: none
+tools:
+  - run_command
+output_key: edit_locations
+generate_content_config: !include ../configs/sampling.yaml

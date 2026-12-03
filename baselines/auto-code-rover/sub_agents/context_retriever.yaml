@@ -1,0 +1,10 @@
+name: context_retriever
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Searches the code by class and method until the places to change are known.
+instruction: !include ../prompts/context_retriever.md
+tools:
+  - run_command
+skills:
+  - skills/code-search
+output_key: bug_locations
+generate_content_config: !include ../configs/sampling.yaml

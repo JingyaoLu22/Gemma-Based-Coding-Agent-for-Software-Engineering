@@ -1,0 +1,14 @@
+name: openhands_baseline
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Baseline in the style of the OpenHands CodeAct agent. Actions are bash commands or Python code that calls file helpers.
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - submit_patch
+skills:
+  - skills/codeact
+generate_content_config:
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 64
+  max_output_tokens: 8192

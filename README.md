@@ -50,6 +50,16 @@ src/gemma_agent/
   validation.py                      Configuration, reference, and archive checks
   bundle.py                          Atomic bundle creation and revalidation
 scripts/setup_runtime.sh             Install optional runtime dependencies
+baselines/
+  mini-swe-agent/                    Bash only
+  pi/                                Four file and shell tools
+  swe-agent/                         File window, capped search and syntax-checked edits
+  openhands/                         Python cells as actions
+  auto-code-rover/                   AST search stage, then a patch stage
+  agentless/                         Fixed pipeline: locate, sample three patches, select
+scripts/local_eval.sh                Evaluate an agent on the public tasks with hosted Gemma
+scripts/gemma_proxy.py               Request adapter used by local_eval.sh
+docs/baselines.md                    Benchmarks, baseline methods, and measured scores
 ```
 
 ## Task Lifecycle
@@ -127,6 +137,33 @@ Memory has two layers:
 `find`, `edit`, and `check` record their own results automatically. The model calls `memory rejected` and `memory next` when useful. Reading `memory` compares the last check's source snapshot with the current files and returns `last_check_stale`. This value can be null when no check exists or its snapshot is incomplete. Memory and full pytest logs stay outside the source patch and are not carried across tasks.
 
 Candidate call sites are matched by name, not by complete data-flow analysis. Import errors are not automatically attributed to the environment. Without explicit test targets, `check` only inspects source and diff validity; no collected tests or an entirely skipped test run does not establish behavioral correctness. The model decides which helper commands to use and can fall back to built-in tools if setup fails.
+
+## Baselines
+
+`baselines/` holds six reference agents that re-implement published designs inside the same runtime, in the style of mini-SWE-agent, pi, SWE-agent, OpenHands, AutoCodeRover, and Agentless. They are comparison points and share no code or prompts with `agent/`. They use its model, sampling settings, and per-task limits, so only the tools, prompts, and stages differ. Build one by pointing the CLI at its directory:
+
+```bash
+gemma-agent build --agent baselines/pi --output build/baseline-pi.zip
+```
+
+### Local evaluation
+
+`scripts/local_eval.sh` runs an agent on the public tasks with the competition harness, using Gemma 4 31B from the Gemini API in place of the competition's own model server. It needs Docker, the runtime dependencies below, the competition data under `.cache/reference-data/`, and `GEMINI_API_KEY` in `.env`. Build the sandbox image once:
+
+```bash
+docker build --platform linux/amd64 -t swebench-sandbox:latest \
+  -f .cache/reference-data/docker/Dockerfile.sandbox .cache/reference-data/docker
+```
+
+Then evaluate an agent on chosen tasks:
+
+```bash
+scripts/local_eval.sh baselines/pi results/pi --task-ids rich_4070 rich_4077
+```
+
+The script starts `scripts/gemma_proxy.py`, which adapts the harness's requests to the hosted endpoint and retries while the model is overloaded. Hosted Gemma is unquantized and its thinking budget is not controlled, so local scores approximate the leaderboard rather than reproduce it. Waiting for the hosted model counts against the per-task time limit, and the free API tier has been too slow to finish a task within it.
+
+[docs/baselines.md](docs/baselines.md) describes the benchmarks, the baseline methods, and the scores measured so far.
 
 ## Runtime Integration
 

@@ -1,0 +1,8 @@
+name: agentless_baseline
+agent_class: SequentialAgent
+description: Baseline in the style of Agentless. A fixed pipeline locates the code, samples three patches and selects one with regression tests.
+sub_agents:
+  - config_path: sub_agents/file_locator.yaml
+  - config_path: sub_agents/element_locator.yaml
+  - config_path: sub_agents/patch_samplers.yaml
+  - config_path: sub_agents/patch_selector.yaml

@@ -1,0 +1,8 @@
+name: patch_sampler_1
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Proposes one candidate patch, independently of the other samplers.
+instruction: !include ../prompts/patch_sampler.md
+include_contents: none
+tools:
+  - run_command
+generate_content_config: !include ../configs/sampling.yaml

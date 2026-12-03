@@ -1,0 +1,11 @@
+name: file_locator
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Names the files that have to change.
+instruction: !include ../prompts/file_locator.md
+include_contents: default
+tools:
+  - run_command
+skills:
+  - skills/agentless
+output_key: suspicious_files
+generate_content_config: !include ../configs/sampling.yaml

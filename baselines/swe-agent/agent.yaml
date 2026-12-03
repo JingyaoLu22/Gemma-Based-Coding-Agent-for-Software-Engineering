@@ -1,0 +1,14 @@
+name: swe_agent_baseline
+model: gemma-4-31b-it-qat-w4a16-ct
+description: Baseline in the style of SWE-agent. Shell commands designed for a language model, with a windowed file viewer and a linted editor.
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - submit_patch
+skills:
+  - skills/aci
+generate_content_config:
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 64
+  max_output_tokens: 8192

@@ -18,5 +18,6 @@ done
 if [[ ! -x .venv-harness/bin/python ]]; then
   uv venv -q -p 3.12 .venv-harness
 fi
-VIRTUAL_ENV=.venv-harness uv pip install "${WHEELS[@]/#/$WHEEL_DIR/}"
+# ADK 1.36 needs mcp<2, which newer litellm releases cannot import; stay in the range ADK tests against.
+VIRTUAL_ENV=.venv-harness uv pip install "${WHEELS[@]/#/$WHEEL_DIR/}" "litellm>=1.83.7,<=1.83.14"
 .venv-harness/bin/python -c "import adk_submission, swegemma; print('runtime compiler ready')"
