@@ -1,6 +1,6 @@
 # Baselines and Benchmarks
 
-This note records which published agent designs and benchmarks this project compares against, how the designs are re-implemented inside the competition harness with Gemma 4 31B, and the scores measured so far. External figures were checked against the cited sources on 2026-12-01.
+The published agent designs and benchmarks this project compares against, how the designs are rebuilt inside the competition harness with Gemma 4 31B, and the scores so far. External figures are as of 2026-12-01.
 
 ## Benchmarks
 
@@ -16,7 +16,7 @@ This note records which published agent designs and benchmarks this project comp
 
 SWE-bench and its variants measure the whole agent: navigation, editing and verification inside a repository. LiveCodeBench measures single-shot coding ability on self-contained problems, so it separates model quality from harness quality. Google reports 80.0% on LiveCodeBench v6 for Gemma 4 31B in the [model card](https://huggingface.co/google/Gemma-4-31B) and publishes no SWE-bench figure.
 
-The development laptop cannot serve the 31B model; the competition machine uses four L4 GPUs for that. `scripts/local_eval.sh` runs the public tasks against hosted Gemma instead, but on the free API tier the mini-SWE-agent baseline completed only 2 to 6 model calls per task before the 8-minute limit (six tasks, 2026-12-01) and produced no patch. Those runs measure API availability, not the agent, so the scores below come from Kaggle.
+A laptop cannot serve the 31B model; the competition runs it on four L4 GPUs. Local runs use Gemma on the Gemini API instead (see the README). With the competition's 8-minute limit, the free API tier allowed only 2 to 6 model calls per task, so no patch came out. Local batch runs therefore allow 30 minutes per task and keep the 28-call cap.
 
 ## Baseline methods
 
@@ -60,11 +60,11 @@ All baselines use the same model, sampling settings and per-task limits as `agen
 
 What differs from the originals:
 
-- **All:** the competition harness applies a tool-call cap and automatic history compaction, which the originals do not have in this form. Commands go through the `run_command` tool call instead of being parsed from text, and their output is cut off at 5,000 characters.
-- **SWE-agent:** the window is also limited to 4,500 characters, so that it fits into that output limit. There are no demonstration trajectories in the prompt.
-- **OpenHands:** every cell runs in a new process, so variables do not persist between cells. There is no browser.
-- **AutoCodeRover:** there is no test-based fault localization and no separate reviewer agent.
-- **Agentless:** three patches are sampled instead of about 40, because all stages share 28 tool calls. Each stage calls the pipeline script through `run_command`, whereas the original puts the context into the prompt. Selection uses up to three related test files and no generated reproduction test.
+- All baselines: the competition harness applies a tool-call cap and automatic history compaction, which the originals do not have in this form. Commands go through the `run_command` tool call instead of being parsed from text, and their output is cut off at 5,000 characters.
+- SWE-agent: the window is also limited to 4,500 characters, so that it fits into that output limit. There are no demonstration trajectories in the prompt.
+- OpenHands: every cell runs in a new process, so variables do not persist between cells. There is no browser.
+- AutoCodeRover: there is no test-based fault localization and no separate reviewer agent.
+- Agentless: three patches are sampled instead of about 40, because all stages share 28 tool calls. The locating stages print the code through `run_command`, whereas the original puts it into the prompt, and only the prompt stops a stage from running other commands. Selection uses up to three related test files and no generated reproduction test.
 
 The starter kit shipped with the competition data (`sample_submission/`) is a further reference point. It is not copied into this repository.
 
@@ -75,23 +75,17 @@ gemma-agent build --agent baselines/pi --output build/baseline-pi.zip
 gemma-agent build --agent baselines/agentless --output build/baseline-agentless.zip
 ```
 
-The four baselines with helper scripts were checked before submission with a scripted stand-in for the model: each ran through the real harness in Docker on `rich_4070`, installed its skill, passed results between its stages and submitted a non-empty patch. This checks the plumbing, not the ability to solve tasks.
+AutoCodeRover and Agentless are `SequentialAgent` pipelines. If a pipeline ends without `submit_patch`, the harness sends a continuation message and runs the root agent again, and ADK then starts over at the first stage. The last stage of each pipeline is told to call `submit_patch` for that reason. A diff that is left in the workspace is graded even without the call.
+
+All six compile with the competition's `adk_submission` compiler. The helper scripts were tested on a public-task snapshot in the sandbox image: installation, every command, the error cases, and Agentless selection between three stored candidates. These tests check the tools, not how well a baseline solves tasks.
 
 ## Results
 
-Kaggle scores, fraction of issues resolved. The competition closed on 2026-12-02. Submissions after that date are still scored but do not count for the ranking.
+Kaggle scores, as the fraction of hidden tasks resolved. The competition closed on 2026-12-02; later submissions are still scored but do not count for the ranking.
 
-| Submission | Date | Design | Public | Private |
-| --- | --- | --- | --- | --- |
-| v0 | 2026-10-22 | Prompt only, 5 minutes per task | 0.12 | 0.10 |
-| v2 | 2026-10-26 | Setup step and first tool skill, 7 minutes and 28 calls | 0.08 | 0.13 |
-| v9 | 2026-10-28 | Single agent, 8 minutes and 28 calls | 0.13 | 0.12 |
-| mini-SWE-agent baseline | 2026-12-01 | `baselines/mini-swe-agent/` | 0.12 | 0.12 |
-| v1 of the current design | 2026-12-03 (late) | `agent/` with the `repo-tools` skill | pending | pending |
-| pi baseline | not yet submitted | `baselines/pi/` | — | — |
-| SWE-agent baseline | not yet submitted | `baselines/swe-agent/` | — | — |
-| OpenHands baseline | not yet submitted | `baselines/openhands/` | — | — |
-| AutoCodeRover baseline | not yet submitted | `baselines/auto-code-rover/` | — | — |
-| Agentless baseline | not yet submitted | `baselines/agentless/` | — | — |
+| Submission | Date | Public | Private |
+| --- | --- | --- | --- |
+| mini-SWE-agent baseline (`baselines/mini-swe-agent/`) | 2026-12-01 | 0.12 | 0.12 |
+| Current agent (`agent/`) | 2026-12-03, after the close | 0.15 | 0.12 |
 
-The public and private scores of one submission differ by up to 0.05, which is as large as the gaps between submissions. The scored runs so far do not separate the designs.
+One task is worth almost 0.01 of the score, and the two submissions have the same private score, so they do not yet show that one design is better. The other five baselines have not been submitted. Their local results will come from `scripts/run_baselines.py`.
