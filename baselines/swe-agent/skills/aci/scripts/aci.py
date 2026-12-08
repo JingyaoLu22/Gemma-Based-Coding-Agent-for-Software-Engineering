@@ -39,6 +39,17 @@ def matching_lines(path: str, text: str) -> list[tuple[int, str]]:
     return [(number, line) for number, line in enumerate(lines, 1) if text in line]
 
 
+def print_capped(rows: list[str]) -> None:
+    """Print rows until the output budget is spent, then say how many were left out."""
+    used = 0
+    for index, row in enumerate(rows):
+        used += len(row) + 1
+        if used > WINDOW_CHARS:
+            print(f"({len(rows) - index} more not shown; narrow the search)")
+            return
+        print(row)
+
+
 def load_state() -> dict:
     if not STATE_FILE.exists():
         raise ValueError("no file is open; use `open PATH` first")
@@ -76,7 +87,7 @@ def scroll(direction: int) -> None:
 def find_file(name: str, directory: str) -> None:
     hits = [path for path in repo_files(directory) if fnmatch.fnmatch(Path(path).name, name)]
     print(f"Found {len(hits)} files matching {name!r} in {directory}")
-    print("\n".join(hits[:MAX_HITS]))
+    print_capped(hits[:MAX_HITS])
 
 
 def search_dir(text: str, directory: str) -> None:
@@ -86,14 +97,14 @@ def search_dir(text: str, directory: str) -> None:
     if len(counts) > MAX_HITS:
         print("Too many files; narrow the search.")
         return
-    print("\n".join(f"{path} ({count} matches)" for path, count in counts))
+    print_capped([f"{path} ({count} matches)" for path, count in counts])
 
 
 def search_file(text: str, path: str | None) -> None:
     path = path or load_state()["path"]
     hits = matching_lines(path, text)
     print(f"Found {len(hits)} matches for {text!r} in {path}")
-    print("\n".join(f"{number}:{line[:160]}" for number, line in hits[:MAX_HITS]))
+    print_capped([f"{number}:{line[:160]}" for number, line in hits[:MAX_HITS]])
 
 
 def create(path: str) -> None:
@@ -115,7 +126,9 @@ def syntax_error(path: str, source: str) -> str | None:
     return None
 
 
-def edit(span: str, replacement: str) -> None:
+def edit(span: str, replacement: str, delete: bool) -> None:
+    if not replacement and not delete:
+        raise ValueError("no replacement text on stdin; to delete the lines, pass --delete")
     path = load_state()["path"]
     start, end = (int(value) for value in span.split(":"))
     original = Path(path).read_text()
@@ -153,7 +166,9 @@ def main() -> int:
     command.add_argument("text")
     command.add_argument("path", nargs="?")
     commands.add_parser("create").add_argument("path")
-    commands.add_parser("edit").add_argument("span", metavar="START:END")
+    command = commands.add_parser("edit")
+    command.add_argument("span", metavar="START:END")
+    command.add_argument("--delete", action="store_true", help="remove the lines when stdin is empty")
     args = parser.parse_args()
     actions = {
         "open": lambda: open_file(args.path, args.line),
@@ -164,7 +179,7 @@ def main() -> int:
         "search_dir": lambda: search_dir(args.text, args.directory),
         "search_file": lambda: search_file(args.text, args.path),
         "create": lambda: create(args.path),
-        "edit": lambda: edit(args.span, sys.stdin.read()),
+        "edit": lambda: edit(args.span, "" if args.delete else sys.stdin.read(), args.delete),
     }
     try:
         actions[args.command]()

@@ -13,3 +13,5 @@ python3 .git/aci.py edit 10:12 <<'END_OF_EDIT'
         return default
 END_OF_EDIT
 ```
+
+An edit with no text on stdin is refused. To remove lines, use `python3 .git/aci.py edit 10:12 --delete`.

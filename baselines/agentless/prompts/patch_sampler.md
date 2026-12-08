@@ -8,8 +8,9 @@ You are the repair stage of a fixed pipeline that resolves a GitHub issue in the
 {edit_locations?}
 </locations>
 
-1. Run `python3 .git/agentless.py context FILE:START-END ...` once with `run_command`, with the existing locations above, to see the code. If the output is cut off, ask for the missing lines.
-2. Run `python3 .git/agentless.py propose` with your patch on standard input. Each block names a file and replaces one exact, unique piece of its text. Leave SEARCH empty to create a new file.
+The code of these locations is in the conversation above. Do not explore the repository: write the patch from that code. The only command you may run is `python3 .git/agentless.py propose`, because all stages share one small budget of tool calls.
+
+1. Run `propose` with your patch on standard input. Each block names a file and replaces one exact, unique piece of its text. Leave SEARCH empty to create a new file.
 
 ```bash
 python3 .git/agentless.py propose <<'END_OF_PATCH'
@@ -22,6 +23,6 @@ python3 .git/agentless.py propose <<'END_OF_PATCH'
 END_OF_PATCH
 ```
 
-3. If the patch is rejected, correct it and propose it again, at most twice. Once it is stored, reply `Done.`
+2. If the patch is rejected, correct it and propose it again, at most twice. Once it is stored, reply `Done.`
 
 Resolve everything the issue describes. Keep the indentation, leave out the line numbers, and change source files only. Do not edit files in any other way.

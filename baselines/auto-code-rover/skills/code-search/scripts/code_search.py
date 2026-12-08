@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -15,10 +17,12 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+MAX_OUTPUT_CHARS = 4800  # the harness truncates command output at 5,000 characters
 MAX_FULL_RESULTS = 3
 MAX_LISTED_RESULTS = 20
 MAX_LINES = 90
 CONTEXT_LINES = 15
+SECONDARY_DIRS = ("docs", "docs_src", "examples", "benchmarks", "scripts", "tools")
 
 
 @dataclass
@@ -48,12 +52,19 @@ def is_test(path: str) -> bool:
     return path.startswith("tests/") or "/tests/" in path or Path(path).name.startswith("test_")
 
 
+def rank(path: str) -> int:
+    """Library code first, then documentation and example code, then tests."""
+    if is_test(path):
+        return 2
+    return 1 if Path(path).parts[0] in SECONDARY_DIRS else 0
+
+
 def python_files(only: str | None) -> list[str]:
-    """List the repository's Python files, library code before tests."""
+    """List the repository's Python files in the order of rank()."""
     if only:
         return [only]
     names = subprocess.run(["git", "ls-files", "*.py"], capture_output=True, text=True, check=True).stdout.splitlines()
-    return sorted((name for name in names if Path(name).is_file()), key=lambda name: (is_test(name), name))
+    return sorted((name for name in names if Path(name).is_file()), key=lambda name: (rank(name), name))
 
 
 def read_lines(path: str) -> list[str]:
@@ -67,8 +78,12 @@ def walk(path: str, body: list[ast.stmt], owner: str | None = None) -> Iterator[
             yield from walk(path, node.body, node.name)
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             yield Definition(path, owner, node)
-        elif isinstance(node, (ast.If, ast.Try)):
-            yield from walk(path, [*node.body, *node.orelse], owner)
+            yield from walk(path, node.body)
+        elif isinstance(node, (ast.If, ast.With)):
+            yield from walk(path, [*node.body, *getattr(node, "orelse", [])], owner)
+        elif isinstance(node, (ast.Try, ast.TryStar)):
+            handlers = [statement for handler in node.handlers for statement in handler.body]
+            yield from walk(path, [*node.body, *handlers, *node.orelse, *node.finalbody], owner)
 
 
 def definitions(path: str) -> list[Definition]:
@@ -80,6 +95,9 @@ def definitions(path: str) -> list[Definition]:
 
 def print_code(path: str, start: int, end: int) -> None:
     lines = read_lines(path)
+    if start > len(lines):
+        print(f"{path} has only {len(lines)} lines")
+        return
     start, end = max(1, start), min(end, len(lines))
     shown = min(end, start + MAX_LINES - 1)
     print("\n".join(f"{number}: {lines[number - 1]}" for number in range(start, shown + 1)))
@@ -122,15 +140,27 @@ def search_method(name: str, owner: str | None, path: str | None) -> None:
 def search_code(text: str, path: str | None) -> None:
     hits = []
     for file in python_files(path):
-        numbers = [number for number, line in enumerate(read_lines(file), 1) if text in line]
+        lines = read_lines(file)
+        numbers = [number for number, line in enumerate(lines, 1) if text in line]
         if not numbers:
             continue
         functions = [d for d in definitions(file) if not isinstance(d.node, ast.ClassDef)]
         for number in numbers:
-            inside = next((d.node.name for d in functions if d.start <= number <= d.node.end_lineno), "module level")
-            hits.append(f"{file}:{number} ({inside}): {read_lines(file)[number - 1].strip()[:140]}")
+            enclosing = [d.node.name for d in functions if d.start <= number <= d.node.end_lineno]
+            hits.append(f"{file}:{number} ({enclosing[-1] if enclosing else 'module level'}): {lines[number - 1].strip()[:140]}")
     print(f"Found {len(hits)} line(s) containing {text!r}")
     print("\n".join(hits[:MAX_LISTED_RESULTS]))
+
+
+def run(args: argparse.Namespace) -> None:
+    if args.command == "class":
+        search_class(args.query, args.file)
+    elif args.command == "method":
+        search_method(args.query, args.owner, args.file)
+    elif args.command == "code":
+        search_code(args.query, args.file)
+    else:
+        print_code(args.path, args.line - CONTEXT_LINES, args.line + MAX_LINES - CONTEXT_LINES)
 
 
 def main() -> int:
@@ -149,18 +179,17 @@ def main() -> int:
     command.add_argument("path")
     command.add_argument("line", type=int)
     args = parser.parse_args()
+    output = io.StringIO()
     try:
-        if args.command == "class":
-            search_class(args.query, args.file)
-        elif args.command == "method":
-            search_method(args.query, args.owner, args.file)
-        elif args.command == "code":
-            search_code(args.query, args.file)
-        else:
-            print_code(args.path, args.line - CONTEXT_LINES, args.line + MAX_LINES - CONTEXT_LINES)
+        with contextlib.redirect_stdout(output):
+            run(args)
     except OSError as error:
         print(f"Error: {error}")
         return 1
+    text = output.getvalue()
+    if len(text) > MAX_OUTPUT_CHARS:
+        text = text[:MAX_OUTPUT_CHARS].rsplit("\n", 1)[0] + "\n... cut off; narrow the search with --file or --class\n"
+    print(text, end="")
     return 0
 
 

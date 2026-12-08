@@ -1,4 +1,4 @@
-You are a software developer maintaining the repository at `/workspace`. Write the patch that resolves the GitHub issue below. Another developer has already searched the code and reported where it has to change.
+You are a software developer maintaining the repository at `/workspace`. Write the patch that resolves the GitHub issue below. Another developer has already searched the code: what they read is in the conversation above, and their report on what has to change follows the issue.
 
 <issue>
 {problem_description}

@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from collections.abc import Iterator
@@ -24,6 +25,7 @@ MAX_OUTPUT_CHARS = 4800  # the harness truncates command output at 5,000 charact
 CONTEXT_LINES = 10
 MAX_TEST_FILES = 3
 TEST_TIMEOUT_SECONDS = 35
+SELECT_SECONDS = 150  # run_command stops a command after 180 seconds
 CANDIDATE_DIR = Path(".git/agentless")
 SECONDARY_DIRS = ("docs", "docs_src", "examples", "benchmarks", "scripts", "tools")
 BLOCK = re.compile(r"^<{7} SEARCH\n(.*?)^={7}\n(.*?)^>{7} REPLACE[ \t]*$", re.MULTILINE | re.DOTALL)
@@ -70,6 +72,11 @@ def signatures(body: list[ast.stmt], lines: list[str], indent: str = "") -> Iter
             yield f"{indent}{node.lineno}-{node.end_lineno} {lines[node.lineno - 1].strip()[:90]}"
         if isinstance(node, ast.ClassDef):
             yield from signatures(node.body, lines, indent + "  ")
+        elif isinstance(node, ast.With) or isinstance(node, ast.If) and "__main__" not in ast.unparse(node.test):
+            yield from signatures([*node.body, *getattr(node, "orelse", [])], lines, indent)
+        elif isinstance(node, (ast.Try, ast.TryStar)):
+            handlers = [statement for handler in node.handlers for statement in handler.body]
+            yield from signatures([*node.body, *handlers, *node.orelse, *node.finalbody], lines, indent)
 
 
 def print_skeleton(paths: list[str]) -> None:
@@ -87,20 +94,43 @@ def print_skeleton(paths: list[str]) -> None:
         print("... cut off; run skeleton again with the remaining files")
 
 
-def print_context(locations: list[str]) -> None:
-    text = ""
-    for location in locations:
-        path, span = location.rsplit(":", 1)
+def location_text(location: str) -> str:
+    path, _, span = location.rpartition(":")
+    path = path.removeprefix("/workspace/")
+    if span == "new":
+        return f"### {path} is a new file\n"
+    try:
         start, end = (int(value) for value in span.split("-"))
         lines = Path(path).read_text().splitlines()
-        first, last = max(1, start - CONTEXT_LINES), min(len(lines), end + CONTEXT_LINES)
-        text += f"### {path}\n" + "".join(f"{number}|{lines[number - 1]}\n" for number in range(first, last + 1))
-    print(text[:MAX_OUTPUT_CHARS])
-    if len(text) > MAX_OUTPUT_CHARS:
-        print("... cut off; ask for the remaining lines")
+    except (OSError, ValueError) as error:
+        return f"### {location}: {error}; give PATH:START-END\n"
+    first, last = max(1, start - CONTEXT_LINES), min(len(lines), end + CONTEXT_LINES)
+    if first > last:
+        return f"### {path} has only {len(lines)} lines\n"
+    return f"### {path}\n" + "".join(f"{number}|{lines[number - 1]}\n" for number in range(first, last + 1))
+
+
+def print_context(locations: list[str]) -> None:
+    """Print every location, each with an equal share of the output limit."""
+    share = MAX_OUTPUT_CHARS // len(locations)
+    for location in locations:
+        text = location_text(location)
+        if len(text) > share:
+            text = text[:share].rsplit("\n", 1)[0] + "\n... cut off; ask for fewer lines here\n"
+        print(text, end="")
 
 
 # -------------------------------------------------------------------- repair
+
+
+def line_starts(content: str, search: str) -> list[int]:
+    """Offsets where SEARCH occurs starting at the beginning of a line."""
+    offsets, start = [], content.find(search)
+    while start != -1:
+        if start == 0 or content[start - 1] == "\n":
+            offsets.append(start)
+        start = content.find(search, start + 1)
+    return offsets
 
 
 def parse_patch(patch: str) -> dict[str, str]:
@@ -108,7 +138,7 @@ def parse_patch(patch: str) -> dict[str, str]:
     contents: dict[str, str] = {}
     for section in re.split(r"^### ", patch, flags=re.MULTILINE)[1:]:
         header, _, body = section.partition("\n")
-        path = header.strip().strip("`")
+        path = header.strip().strip("`").removeprefix("/workspace/").removeprefix("./")
         blocks = BLOCK.findall(body)
         if not blocks:
             raise ValueError(f"no complete SEARCH/REPLACE block for {path}")
@@ -119,11 +149,15 @@ def parse_patch(patch: str) -> dict[str, str]:
                 contents[path] = replace
                 continue
             content = contents[path] if path in contents else Path(path).read_text()
-            if content.count(search) != 1:
-                raise ValueError(f"SEARCH text occurs {content.count(search)} times in {path}; it must match exactly once")
-            contents[path] = content.replace(search, replace)
+            offsets = line_starts(content, search)
+            if len(offsets) != 1:
+                raise ValueError(f"SEARCH text starts a line {len(offsets)} times in {path}; it must match exactly once")
+            contents[path] = content[: offsets[0]] + replace + content[offsets[0] + len(search) :]
     if not contents:
         raise ValueError("the patch has no `### path/to/file.py` section")
+    contents = {path: text for path, text in contents.items() if not Path(path).exists() or Path(path).read_text() != text}
+    if not contents:
+        raise ValueError("the patch leaves every file unchanged")
     for path, content in contents.items():
         if is_test(path):
             raise ValueError(f"{path} is a test file; change source files only")
@@ -165,14 +199,14 @@ def related_tests(changed: set[str]) -> list[str]:
     return [path for *_, path in sorted(ranked)[:MAX_TEST_FILES]]
 
 
-def passing_tests(tests: list[str]) -> set[str]:
-    if not tests:
+def passing_tests(tests: list[str], seconds: float) -> set[str]:
+    if not tests or seconds < 5:
         return set()
     with tempfile.TemporaryDirectory() as directory:
         report = Path(directory, "report.xml")
         command = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={report}", *tests]
         try:
-            subprocess.run(command, capture_output=True, timeout=TEST_TIMEOUT_SECONDS)
+            subprocess.run(command, capture_output=True, timeout=min(TEST_TIMEOUT_SECONDS, seconds))
         except subprocess.TimeoutExpired:
             return set()
         if not report.exists():
@@ -191,25 +225,30 @@ def write(contents: dict[str, str | None]) -> None:
 
 
 def select() -> None:
+    deadline = time.monotonic() + SELECT_SECONDS
     candidates = [json.loads(path.read_text()) for path in sorted(CANDIDATE_DIR.glob("*.json"))]
     if not candidates:
         raise ValueError("no candidate patch was stored")
     votes = defaultdict(list)
     for contents in candidates:
         votes[normalized(contents)].append(contents)
+    groups = sorted(votes.values(), key=len, reverse=True)
     changed = {path for contents in candidates for path in contents}
     original = {path: Path(path).read_text() if Path(path).exists() else None for path in changed}
     tests = related_tests(changed)
-    baseline = passing_tests(tests)
-    print(f"{len(candidates)} candidates, {len(votes)} distinct. Regression tests: {' '.join(tests) or 'none'}")
-    scored = []
-    for group in votes.values():
-        write(group[0])
-        kept = len(baseline & passing_tests(tests))
-        write(original)
-        scored.append((kept, len(group), group[0]))
-        print(f"- keeps {kept} of {len(baseline)} passing tests, {len(group)} vote(s): {', '.join(group[0])}")
-    best = max(scored, key=lambda item: item[:2])[2]
+    print(f"{len(candidates)} candidates, {len(groups)} distinct. Regression tests: {' '.join(tests) or 'none'}")
+    best = groups[0][0]
+    if len(groups) > 1 and tests:
+        baseline = passing_tests(tests, deadline - time.monotonic())
+        scored = []
+        for group in groups:
+            write(group[0])
+            kept = len(baseline & passing_tests(tests, deadline - time.monotonic()))
+            write(original)
+            scored.append((kept, len(group), group[0]))
+            print(f"- keeps {kept} of {len(baseline)} passing tests, {len(group)} vote(s): {', '.join(group[0])}")
+        best = max(scored, key=lambda item: item[:2])[2]
+    # Candidates that ran out of time score 0, so the tie is broken by the vote.
     write(best)
     print(f"Applied the best candidate to: {', '.join(best)}")
 

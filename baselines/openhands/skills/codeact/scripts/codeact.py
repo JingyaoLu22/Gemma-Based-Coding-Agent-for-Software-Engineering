@@ -15,6 +15,7 @@ import traceback
 from pathlib import Path
 
 MAX_HITS = 50
+MAX_SEARCH_CHARS = 4000  # the harness truncates command output at 5,000 characters
 
 
 def install() -> None:
@@ -39,17 +40,32 @@ def open_file(path: str, line: int = 1, context: int = 80) -> None:
         print(f"{number}|{lines[number - 1]}")
 
 
+def print_hits(hits: list[str]) -> None:
+    if not hits:
+        return
+    shown = []
+    for hit in hits[:MAX_HITS]:
+        if sum(len(row) + 1 for row in shown) + len(hit) > MAX_SEARCH_CHARS:
+            break
+        shown.append(hit)
+    print("\n".join(shown))
+    if len(shown) < len(hits):
+        print(f"({len(hits) - len(shown)} more not shown; narrow the search)")
+
+
 def search_file(text: str, path: str) -> None:
     lines = Path(path).read_text(errors="replace").splitlines()
     hits = [f"{path}:{number}: {line.strip()[:160]}" for number, line in enumerate(lines, 1) if text in line]
-    print("\n".join(hits[:MAX_HITS]) or f"{path}: no match for {text!r}")
+    if not hits:
+        print(f"{path}: no match for {text!r}")
+    print_hits(hits)
 
 
 def search_dir(text: str, directory: str = ".") -> None:
     command = ["git", "grep", "--untracked", "-nIF", "-e", text, "--", directory]
     hits = subprocess.run(command, capture_output=True, text=True).stdout.splitlines()
     print(f"{len(hits)} matches for {text!r} in {directory}")
-    print("\n".join(hit[:200] for hit in hits[:MAX_HITS]))
+    print_hits([hit[:200] for hit in hits])
 
 
 def write_checked(path: str, content: str) -> None:
