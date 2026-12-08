@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import difflib
 import hashlib
 import io
 import json
@@ -228,16 +229,31 @@ class RepoTools:
         if selector is None:
             return {'status': 'ok', 'path': rel, 'definitions': definitions[:40],
                     'source': self.excerpt(text, 1, 35)}
+        total = len(text.splitlines())
         if re.fullmatch(r'\d+-\d+', selector):
             start, end = map(int, selector.split('-'))
             if start < 1 or end < start:
                 raise ValueError('invalid line range')
+            if start > total:
+                raise ValueError(f'{rel} has only {total} lines')
+            end = min(end, total)
+        elif selector.isdigit():
+            raise ValueError(f'give a line range as START-END, e.g. {selector}-{int(selector) + 30}')
         else:
             matched = [d for d in definitions if d['symbol'] == selector or d['symbol'].endswith('.' + selector)]
-            if len(matched) != 1:
-                raise ValueError('symbol must match exactly one definition; use qualified name')
-            start, end = matched[0]['start'], matched[0]['end']
-        shown_end = min(end, len(text.splitlines()), start + 79)
+            symbols = sorted({d['symbol'] for d in matched})
+            if not matched:
+                last = selector.rsplit('.', 1)[-1].casefold()
+                names = {d['symbol'].rsplit('.', 1)[-1].casefold(): d['symbol'] for d in definitions}
+                close = set(difflib.get_close_matches(last, list(names), n=8, cutoff=0.7))
+                near = sorted({d['symbol'] for d in definitions
+                               if last in d['symbol'].casefold() or d['symbol'].rsplit('.', 1)[-1].casefold() in close})[:8]
+                raise ValueError(f'no definition named {selector} in {rel}' + (f'; candidates: {near}' if near else ''))
+            if len(symbols) > 1:
+                raise ValueError(f'{selector} matches {symbols}; use one of these qualified names')
+            # One name defined more than once, such as a property and its setter: show them together.
+            start, end = min(d['start'] for d in matched), max(d['end'] for d in matched)
+        shown_end = min(end, total, start + 79)
         return {'status': 'ok', 'path': rel, 'start': start, 'end': end, 'shown_end': shown_end,
                 'source': self.excerpt(text, start, end, 80), 'more': shown_end < end}
 
@@ -261,7 +277,8 @@ class RepoTools:
                     raise ValueError('new file requires an empty SEARCH')
                 count = text.count(old)
                 if count != 1:
-                    raise ValueError(f'SEARCH occurs {count} times; supply unique exact context')
+                    raise ValueError(f'block {index + 1} of {len(blocks)}: SEARCH occurs {count} times; '
+                                     'supply unique exact context (no block was applied)')
                 text = text.replace(old, new, 1)
         if text == original:
             raise ValueError('edit makes no change')
@@ -421,24 +438,39 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path.cwd())
     sub = parser.add_subparsers(dest='command', required=True)
-    find = sub.add_parser('find'); find.add_argument('terms', nargs='+')
-    show = sub.add_parser('show'); show.add_argument('path'); show.add_argument('selector', nargs='?')
-    edit = sub.add_parser('edit'); edit.add_argument('path')
-    memory = sub.add_parser('memory'); memory.add_argument('category', nargs='?', choices=['found', 'rejected', 'next']); memory.add_argument('text', nargs='?')
-    check = sub.add_parser('check'); check.add_argument('targets', nargs='*'); check.add_argument('--timeout', type=int, default=60)
+    find = sub.add_parser('find')
+    find.add_argument('terms', nargs='+')
+    show = sub.add_parser('show')
+    show.add_argument('path')
+    show.add_argument('selector', nargs='?')
+    edit = sub.add_parser('edit')
+    edit.add_argument('path')
+    memory = sub.add_parser('memory')
+    memory.add_argument('category', nargs='?', choices=['found', 'rejected', 'next'])
+    memory.add_argument('text', nargs='*')
+    check = sub.add_parser('check')
+    check.add_argument('targets', nargs='*')
+    check.add_argument('--timeout', type=int, default=60)
     args = parser.parse_args(argv)
     try:
         helper = RepoTools(args.root)
-        if args.command == 'find': result = helper.find(args.terms)
-        elif args.command == 'show': result = helper.show(args.path, args.selector)
-        elif args.command == 'edit': result = helper.edit(args.path, sys.stdin.read())
-        elif args.command == 'memory': result = helper.note(args.category, args.text)
-        else: result = helper.check(args.targets, args.timeout)
+        if args.command == 'find':
+            result = helper.find(args.terms)
+        elif args.command == 'show':
+            result = helper.show(args.path, args.selector)
+        elif args.command == 'edit':
+            result = helper.edit(args.path, sys.stdin.read())
+        elif args.command == 'memory':
+            result = helper.note(args.category, ' '.join(args.text))
+        else:
+            result = helper.check(args.targets, args.timeout)
     except (ValueError, OSError, SyntaxError, UnicodeError, subprocess.SubprocessError) as exc:
         emit({'status': 'error', 'error': f'{type(exc).__name__}: {exc}', 'hint': 'No successful edit/check is implied by this error.'})
         return 1
     emit(result)
-    return 0 if result['status'] == 'ok' else 1
+    # A finished check exits 0 whatever its verdict: run_command repeats the output of a failing
+    # command in its error message, which would put a long report into the context twice.
+    return 0 if result['status'] == 'ok' or args.command == 'check' else 1
 
 
 if __name__ == '__main__':
