@@ -33,9 +33,26 @@ BUILTIN_TOOLS = {
     "search_similar_code",
     "get_code_subgraph",
 }
-ROOT_CONFIG_NAMES = ("agent.yaml", "agent.yml", "root_agent.yaml", "root_agent.yml")
+# The keys below follow the schema in adk_submission/schema.py, which rejects unknown keys.
+ROOT_CONFIG_NAMES = ("agent.yaml", "root_agent.yaml")
 ALLOWED_EXTENSIONS = {".yaml", ".yml", ".md", ".txt", ".py", ".json", ".safetensors"}
 AGENT_CLASSES = {None, "LlmAgent", "SequentialAgent", "ParallelAgent", "LoopAgent"}
+_BASE_KEYS = {"agent_class", "name", "description", "before_agent_callbacks", "after_agent_callbacks"}
+AGENT_KEYS = {
+    "LlmAgent": _BASE_KEYS | {
+        "model", "adapter", "instruction", "output_key", "include_contents", "disallow_transfer_to_parent",
+        "disallow_transfer_to_peers", "tools", "skills", "sub_agents", "generate_content_config",
+        "before_model_callbacks", "after_model_callbacks", "before_tool_callbacks", "after_tool_callbacks",
+    },
+    "SequentialAgent": _BASE_KEYS | {"sub_agents"},
+    "ParallelAgent": _BASE_KEYS | {"sub_agents"},
+    "LoopAgent": _BASE_KEYS | {"sub_agents", "max_iterations"},
+}
+GEN_KEYS = {
+    "temperature", "top_p", "top_k", "max_output_tokens", "stop_sequences", "presence_penalty",
+    "frequency_penalty", "response_mime_type", "seed", "thinking_config",
+}
+THINKING_KEYS = {"thinking_budget", "include_thoughts", "thinking_level"}
 FORBIDDEN_GEN_KEYS = {"tools", "system_instruction", "http_options", "safety_settings", "response_schema"}
 ADAPTER_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 EVAL_KEYS = {"timeout_seconds", "max_tool_calls", "max_time_minutes", "max_turns"}
@@ -114,6 +131,23 @@ def _resolve_include(base_dir: Path, rel: str, root: Path) -> Path:
     return target
 
 
+def _resolve_config_path(base_dir: Path, rel: str, root: Path) -> Path:
+    """Resolve a sub-agent or agent_tool config_path the way adk_submission does.
+
+    Unlike !include, `..` is rejected. The path is taken relative to the referencing file
+    when it exists there, and relative to the submission root otherwise.
+    """
+    rel_path = Path(str(rel))
+    if not str(rel).strip() or rel_path.is_absolute() or ".." in rel_path.parts:
+        raise CheckError(f"config_path {rel!r} must be relative and must not contain '..'")
+    root = root.resolve()
+    candidate = base_dir.resolve() / rel_path
+    target = candidate if base_dir.resolve() != root and candidate.exists() else root / rel_path
+    if target.suffix not in (".yaml", ".yml") or not target.is_file():
+        raise CheckError(f"config_path {rel!r} is not a YAML file in the submission")
+    return target.resolve()
+
+
 def load_yaml(path: Path, root: Path, depth: int = 0, stack: tuple[Path, ...] = ()):
     if depth > MAX_INCLUDE_DEPTH:
         raise CheckError(f"!include depth exceeds {MAX_INCLUDE_DEPTH} at {path}")
@@ -153,10 +187,13 @@ def check_files(root: Path, report: Report) -> None:
         rel = path.relative_to(root)
         count += 1
         total += path.stat().st_size
-        if path.suffix.lower() not in ALLOWED_EXTENSIONS:
+        if path.suffix.lower() in (".bin", ".pt", ".pth"):
+            report.error(f"pickle weights not allowed, use .safetensors: {rel}")
+        elif path.suffix.lower() not in ALLOWED_EXTENSIONS:
             report.error(f"file type not allowed: {rel} (allowed: {sorted(ALLOWED_EXTENSIONS)})")
-        if rel.parts[0] == "adapters" and path.suffix in (".bin", ".pt", ".pth"):
-            report.error(f"pickle weights not allowed: {rel}")
+    junk = sorted({str(p.relative_to(root)) for p in root.rglob("*") if p.name in JUNK_NAMES or p.suffix == ".pyc"})
+    if junk:
+        report.warn(f"left out of the bundle: {', '.join(junk[:5])}{' ...' if len(junk) > 5 else ''}")
     if count > MAX_FILE_COUNT:
         report.error(f"{count} files exceeds limit {MAX_FILE_COUNT}")
     if total >= MAX_TOTAL_BYTES:
@@ -166,8 +203,11 @@ def check_files(root: Path, report: Report) -> None:
 
 def find_root_config(root: Path, report: Report) -> Path | None:
     found = [root / n for n in ROOT_CONFIG_NAMES if (root / n).is_file()]
+    for name in ("agent.yml", "root_agent.yml"):
+        if (root / name).is_file():
+            report.error(f"{name}: name the root config agent.yaml; the Kaggle scorer only looks for .yaml")
     if not found:
-        nested = [p for p in root.glob("*/agent.y*ml")]
+        nested = list(root.glob("*/agent.y*ml"))
         hint = f" (found {nested[0].relative_to(root)}: zip the folder contents, not the folder)" if nested else ""
         report.error(f"no root config ({', '.join(ROOT_CONFIG_NAMES)}) at archive root{hint}")
         return None
@@ -233,8 +273,12 @@ def check_generation(cfg, where: str, report: Report) -> None:
     if not isinstance(cfg, dict):
         report.error(f"{where}: generate_content_config must be a mapping")
         return
-    for key in FORBIDDEN_GEN_KEYS & cfg.keys():
-        report.error(f"{where}: generate_content_config.{key} is not allowed")
+    for key in sorted(cfg.keys() - GEN_KEYS, key=str):
+        reason = "is not allowed" if key in FORBIDDEN_GEN_KEYS else f"is not a known key (allowed: {sorted(GEN_KEYS)})"
+        report.error(f"{where}: generate_content_config.{key} {reason}")
+    if isinstance(cfg.get("thinking_config"), dict):
+        for key in sorted(cfg["thinking_config"].keys() - THINKING_KEYS, key=str):
+            report.error(f"{where}: thinking_config.{key} is not a known key (allowed: {sorted(THINKING_KEYS)})")
     max_out = cfg.get("max_output_tokens", 16384)
     if not isinstance(max_out, int) or not 1 <= max_out <= MAX_CONTEXT_TOKENS:
         report.error(f"{where}: max_output_tokens must be an int in [1, {MAX_CONTEXT_TOKENS}], got {max_out!r}")
@@ -269,25 +313,18 @@ def collect_agents(cfg_path: Path, root: Path, seen: set[Path]) -> list[tuple[st
 
 
 def _collect_children(cfg: dict, base_dir: Path, root: Path, seen: set[Path], label: str):
-    agents: list[tuple[str, dict]] = []
-    refs = []
-    for sub in cfg.get("sub_agents") or []:
-        refs.append(sub)
+    """Follow sub_agents and agent_tool references; the schema allows only config_path references."""
+    refs = [(ref, {"config_path"}) for ref in cfg.get("sub_agents") or []]
     for tool in cfg.get("tools") or []:
-        if isinstance(tool, dict) and "agent_tool" in tool:
-            refs.append(tool["agent_tool"])
-        elif isinstance(tool, dict) and "name" in tool:
-            refs.append(tool)  # inline agent definition
-    for ref in refs:
-        if isinstance(ref, dict) and "config_path" in ref:
-            target = _resolve_include(base_dir, ref["config_path"], root)
-            agents += collect_agents(target, root, seen)
-        elif isinstance(ref, dict) and "name" in ref:
-            inline_label = f"{label}:{ref['name']}"
-            agents.append((inline_label, ref))
-            agents += _collect_children(ref, base_dir, root, seen, inline_label)
-        else:
-            raise CheckError(f"{label}: unsupported sub-agent/agent_tool reference {ref!r}")
+        if isinstance(tool, dict):
+            if set(tool) != {"agent_tool"}:
+                raise CheckError(f"{label}: a tools entry must be a tool name or {{agent_tool: ...}}, got {tool!r}")
+            refs.append((tool["agent_tool"], {"config_path", "skip_summarization"}))
+    agents: list[tuple[str, dict]] = []
+    for ref, allowed in refs:
+        if not isinstance(ref, dict) or "config_path" not in ref or not set(ref) <= allowed:
+            raise CheckError(f"{label}: references must have the form {{config_path: FILE.yaml}}, got {ref!r}")
+        agents += collect_agents(_resolve_config_path(base_dir, ref["config_path"], root), root, seen)
     return agents
 
 
@@ -302,6 +339,12 @@ def check_agents(root_cfg: Path, root: Path, adapters: set[str], report: Report)
         cls = cfg.get("agent_class")
         if cls not in AGENT_CLASSES:
             report.error(f"{label}: unknown agent_class {cls!r}")
+            continue
+        unknown = sorted(cfg.keys() - AGENT_KEYS[cls or "LlmAgent"], key=str)
+        if unknown:
+            report.error(f"{label}: keys not allowed for {cls or 'LlmAgent'}: {unknown}")
+        if cfg.get("include_contents", "default") not in ("default", "none"):
+            report.error(f"{label}: include_contents must be 'default' or 'none'")
         if not cfg.get("name"):
             report.error(f"{label}: missing name")
         if cls == "LoopAgent":
@@ -371,7 +414,28 @@ def check_eval_config(root: Path, report: Report) -> None:
 # ------------------------------------------------------------- runtime compile
 
 
+def runtime_available() -> bool:
+    try:
+        import adk_submission  # noqa: F401
+        import swegemma  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
 def compile_runtime(root: Path, report: Report) -> None:
+    """Compile with the competition's own validator and compiler, on a copy without editor junk."""
+    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")  # LiteLLM otherwise fetches prices online
+    with tempfile.TemporaryDirectory() as tmp:
+        clean = Path(tmp)
+        for path in iter_agent_files(root):
+            target = clean / path.relative_to(root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(path.read_bytes())
+        _compile(clean, report)
+
+
+def _compile(root: Path, report: Report) -> None:
     try:
         from adk_submission import (
             ModelRegistry,
@@ -414,12 +478,17 @@ def compile_runtime(root: Path, report: Report) -> None:
 # -------------------------------------------------------------------------- main
 
 
-def validate(root: Path, runtime: bool = False) -> Report:
+def validate(root: Path, runtime: bool | None = None) -> Report:
+    """Static checks, then the official compiler: always if runtime is True, when installed if None."""
     report = Report()
     root = root.resolve()
     if not root.is_dir():
-        report.error(f"agent directory does not exist: {root}")
+        report.error(f"not an agent directory: {root}" if root.exists() else f"not found: {root}")
         return report
+    if runtime is None:
+        runtime = runtime_available()
+        if not runtime:
+            report.note("competition compiler not installed (.venv-harness); static checks only")
     try:
         check_files(root, report)
         root_cfg = find_root_config(root, report)
@@ -434,7 +503,7 @@ def validate(root: Path, runtime: bool = False) -> Report:
     return report
 
 
-def validate_zip(zip_path: Path, runtime: bool = False) -> Report:
+def validate_zip(zip_path: Path, runtime: bool | None = None) -> Report:
     report = Report()
     try:
         with zipfile.ZipFile(zip_path) as archive:
@@ -448,6 +517,13 @@ def validate_zip(zip_path: Path, runtime: bool = False) -> Report:
                 return report
             if len({i.filename for i in entries}) != len(entries):
                 report.error("archive contains duplicate paths")
+                return report
+            # The directory checks skip editor junk because build leaves it out; a ZIP made by
+            # other means is uploaded as it is, so every file in it must have an allowed type.
+            bad = [i.filename for i in entries if not i.is_dir()
+                   and Path(i.filename).suffix.lower() not in ALLOWED_EXTENSIONS]
+            if bad:
+                report.error(f"file types the scorer rejects: {', '.join(bad[:5])}{' ...' if len(bad) > 5 else ''}")
                 return report
             with tempfile.TemporaryDirectory() as tmp:
                 archive.extractall(tmp)

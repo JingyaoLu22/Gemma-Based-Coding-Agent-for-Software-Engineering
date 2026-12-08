@@ -1,0 +1,112 @@
+{
+  "_comment": "Fixes that depend on the task or the repository, each with the reason it is needed. Fixes that apply to every task are described at the top of sandbox_fixes.py. Versions are pinned so that a rebuild gives the same environment. See build.py.",
+  "add_packages": {
+    "why": "Test dependencies the competition wheels leave out. They are added to wheels/, so the harness installs them in every container; date_pinned can then swap in an older one.",
+    "packages": [
+      "inline-snapshot==0.37.1",
+      "asttokens==3.0.2",
+      "executing==2.3.0",
+      "dirty-equals==0.11",
+      "attrs==26.1.0",
+      "annotated-doc==0.0.7",
+      "typing-inspection==0.4.5",
+      "ujson==6.1.0",
+      "orjson==3.13.0",
+      "python-multipart==0.0.34"
+    ]
+  },
+  "all_versions": {
+    "why": "Packages whose version changes test results. Every release from the given version on is added, so the one the task needs can be chosen.",
+    "packages": {
+      "starlette": "0.14.0",
+      "pygments": "2.10.0",
+      "python-multipart": "0.0.6",
+      "werkzeug": "3.0.0",
+      "flask": "3.0.0"
+    }
+  },
+  "date_pinned": {
+    "why": "These get the newest release from on or before the day of the task's commit, as when the task was made, within the range the repository declares in pyproject.toml, if it declares one.",
+    "packages": [
+      "pygments",
+      "starlette",
+      "python-multipart"
+    ]
+  },
+  "repos": {
+    "psf/requests": {
+      "why": "The tests use the httpbin fixture from pytest-httpbin, which the harness does not install, and trustme. httpbin imports flasgger, whose only release that works with Flask 3 is published as source; build.py packs it into a wheel without running its setup script. The timeout tests connect to 10.255.255.1 and expect it to hang; offline the connection is refused at once, so they fail whatever the patch. httpbin's behaviour follows Werkzeug: from 3.0.3 on it answers a redirect to http://localhost:-1 with a 500, which breaks test_redirecting_to_bad_url in tasks made before then (requests later changed that test), so Werkzeug and Flask get the release current at the task's date.",
+      "date_pinned": [
+        "werkzeug",
+        "flask"
+      ],
+      "install": [
+        "pytest-httpbin==2.1.0",
+        "httpbin==0.10.2",
+        "flasgger==0.9.7.1",
+        "blinker==1.9.0",
+        "brotlicffi==1.2.1.0",
+        "cffi==2.1.1",
+        "decorator==5.3.2",
+        "greenlet==3.5.6",
+        "pycparser==3.12",
+        "six==1.17.0",
+        "pyyaml==6.0.4",
+        "jsonschema==4.26.0",
+        "jsonschema-specifications==2025.9.1",
+        "referencing==0.37.0",
+        "rpds-py==2026.9.1",
+        "mistune==3.4.0",
+        "trustme==1.2.1",
+        "cryptography==51.0.1"
+      ],
+      "deselect": [
+        "tests/test_requests.py::TestTimeout::test_connect_timeout",
+        "tests/test_requests.py::TestTimeout::test_total_timeout_connect"
+      ]
+    }
+  },
+  "tasks": {
+    "rich_3472": {
+      "why": "Pre-existing test; compares an AttributeError message whose format changed in Python 3.13. The task's own test is test_dataclass_no_attribute.",
+      "deselect": [
+        "tests/test_pretty.py::test_attrs_broken_310"
+      ]
+    },
+    "rich_3486": {
+      "why": "test_traceback_finely_grained_missing only runs on Python < 3.11, so it is always skipped here and a skipped required test fails the task. The task is graded on test_traceback_finely_grained, which fails without the fix.",
+      "deselect": [
+        "tests/test_traceback.py::test_traceback_finely_grained_missing"
+      ],
+      "FAIL_TO_PASS": [
+        "tests/test_traceback.py::test_traceback_finely_grained"
+      ]
+    },
+    "fastapi_14186": {
+      "why": "Not gradable here. Five of the seven new tests run only with Pydantic v1 or Python < 3.13, so they are always skipped and a skipped required test fails the task. Grading on the two others is not enough: they fail without the fix only because tests/test_compat.py imports a name the fix adds, so a one-line import passes them.",
+      "exclude": true
+    },
+    "fastapi_14851": {
+      "why": "The task makes FastAPI work with Starlette 1.0; with any 0.x release the tests pass without the fix. 1.0.0 is the first release with the change; it came out after the task was made (2026-03-22), and the competition wheels only have later 1.x releases.",
+      "pin": {
+        "starlette": "1.0.0"
+      }
+    },
+    "fastapi_14077": {
+      "why": "The task removes the status-code names Starlette 0.48 deprecated. Upstream the tests turn warnings into errors; the harness's pytest.ini does not, so without the filter the tests pass with no fix. The filter applies only when grading, so the agent's own test runs do not point at the fix. 0.48.0 was released after the base commit but before the task was created.",
+      "pin": {
+        "starlette": "0.48.0"
+      },
+      "filterwarnings": [
+        "error:'HTTP_.*' is deprecated:DeprecationWarning"
+      ]
+    },
+    "requests_6757": {
+      "why": "Pre-existing tests that use the repository's mTLS client certificate (tests/certs/mtls/client/client.pem), which expired on 2026-03-13, after the task was made. The task's own tests do not use it.",
+      "deselect": [
+        "tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_unexpired_cert",
+        "tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_mtls_settings"
+      ]
+    }
+  }
+}
