@@ -1,0 +1,124 @@
+
+results/openrouter-fp8/agent
+   resolved   fastapi_14372 | fastapi/dependencies/utils.py: look at: import is never used: copy in module
+   unresolved fastapi_14455 | fastapi/openapi/utils.py: look at: print left in the code: print(f'DEBUG: security_name={security_name}, security_defin in module
+   unresolved fastapi_14605 | fastapi/exceptions.py: syntax error: unexpected character after line continuation character (<unknown>, line 158)
+   unresolved fastapi_14609 | fastapi/_compat/main.py: undefined name: may_v1 in _is_model_class; fastapi/_compat/main.py: undefined name: may_v1 in _is_model_field; fastapi/_compat/main.py: undefined name: may_v1 in get_definitions; fastapi/_compat/main.py: undefined name: may_v1 in get_s
+   unresolved fastapi_14616 | fastapi/dependencies/utils.py: look at: import is never used: Json in module
+   unresolved fastapi_14978 | fastapi/routing.py: undefined name: content_type_value in app
+   unresolved fastapi_14986 | fastapi/openapi/docs.py: read before assignment, hides the module-level name: html in get_redoc_html; fastapi/openapi/docs.py: read before assignment, hides the module-level name: html in get_swagger_ui_html
+   unresolved httpx_3672 | src/ahttpx/_parsers.py: look at: parameter is never used: keep_alive in __init__; src/httpx/_server.py: syntax error: expected an indented block after 'try' statement on line 125 (<unknown>, line 126)
+   unresolved rich_3486 | rich/traceback.py: parameter hides the imported module: traceback in extract
+   warned on 8/55 unresolved patches and 1/56 correct ones
+     look at: import is never used                           unresolved 1
+     look at: import is never used                           correct 1
+     look at: parameter is never used                        unresolved 1
+     look at: print left in the code                         unresolved 1
+     parameter hides the imported module                     unresolved 1
+     read before assignment, hides the module-level name     unresolved 1
+     syntax error                                            unresolved 2
+     undefined name                                          unresolved 2
+
+results/openrouter-fp8/openhands
+   unresolved fastapi_13786 | fastapi/security/http.py: undefined name: status in HTTPBase
+   unresolved fastapi_14609 | fastapi/_compat/main.py: undefined name: may_v1 in _is_model_class; fastapi/_compat/main.py: undefined name: may_v1 in _is_model_field; fastapi/_compat/main.py: undefined name: may_v1 in get_compat_model_name_map; fastapi/_compat/main.py: undefined name: may_v
+   unresolved fastapi_14616 | fastapi/dependencies/utils.py: look at: print left in the code: print(f"DEBUG: field={field}, annotation={getattr(field.fiel in module
+   resolved   requests_7505 | src/requests/models.py: look at: import is never used: _SupportsRead in module; src/requests/utils.py: look at: import is never used: _SupportsItems in module
+   unresolved rich_3180 | rich/text.py: look at: print left in the code: print(f'DEBUG: wrap_overflow={wrap_overflow}, line={line}') in module
+   unresolved rich_3468 | rich/console.py: syntax error: unindent does not match any outer indentation level (<unknown>, line 2003)
+   unresolved rich_3935 | rich/padding.py: undefined name: actual_left in __rich_console__; rich/padding.py: undefined name: actual_right in __rich_console__
+   unresolved rich_4070 | rich/console.py: syntax error: invalid syntax (<unknown>, line 1549)
+   warned on 7/49 unresolved patches and 1/54 correct ones
+     look at: import is never used                           correct 1
+     look at: print left in the code                         unresolved 2
+     syntax error                                            unresolved 2
+     undefined name                                          unresolved 3
+
+results/openrouter-fp8/pi
+   unresolved fastapi_13786 | fastapi/security/api_key.py: syntax error: unexpected character after line continuation character (<unknown>, line 32)
+   resolved   fastapi_14372 | fastapi/dependencies/utils.py: look at: import is never used: copy in module
+   unresolved fastapi_14605 | fastapi/exceptions.py: syntax error: unexpected character after line continuation character (<unknown>, line 11)
+   unresolved fastapi_14609 | fastapi/dependencies/utils.py: undefined name: may_v1 in _validate_value_with_model_field; fastapi/dependencies/utils.py: undefined name: may_v1 in analyze_param; fastapi/dependencies/utils.py: undefined name: may_v1 in get_dependant
+   unresolved fastapi_14873 | fastapi/routing.py: look at: print left in the code: print(f'DEBUG: After setting locally, self.on_startup: {self in module; fastapi/routing.py: look at: print left in the code: print(f'DEBUG: After super().__init__, self.on_startup: {sel in module; fastapi/ro
+   unresolved fastapi_14986 | fastapi/applications.py: look at: parameter is never used: req in openapi
+   resolved   fastapi_15589 | reproduce_issue.py: undefined name: test_underscore_header_accepted_by_default in module
+   unresolved fastapi_15800 | fastapi/routing.py: syntax error: unexpected character after line continuation character (<unknown>, line 2581)
+   resolved   requests_7505 | src/requests/models.py: look at: import is never used: _SupportsRead in module
+   resolved   rich_3130 | rich/markdown.py: look at: parameter is never used: context in on_leave; rich/markdown.py: look at: print left in the code: print(f'DEBUG: content={repr(self.content)}') in module
+   unresolved rich_3470 | rich/console.py: look at: print left in the code: print(f'DEBUG: _write_buffer recording: {self._buffer}') in module; rich/console.py: look at: print left in the code: print(f'DEBUG: end_capture after del: {self._buffer}') in module; rich/console.py: look at: 
+   warned on 7/69 unresolved patches and 4/50 correct ones
+     look at: import is never used                           correct 2
+     look at: parameter is never used                        unresolved 1
+     look at: parameter is never used                        correct 1
+     look at: print left in the code                         unresolved 2
+     look at: print left in the code                         correct 1
+     syntax error                                            unresolved 3
+     undefined name                                          unresolved 1
+     undefined name                                          correct 1
+
+results/openrouter-fp8/mini-swe-agent
+   resolved   fastapi_11194 | fastapi/dependencies/utils.py: undefined name: first_field in request_body_to_args
+   unresolved fastapi_11355 | fastapi/dependencies/utils.py: undefined name: get_type_hints in get_typed_signature
+   unresolved fastapi_13786 | fastapi/security/api_key.py: look at: import is never used: HTTP_403_FORBIDDEN in module; fastapi/security/api_key.py: look at: parameter is never used: not_authenticated_status_code in __init__
+   unresolved fastapi_14360 | fastapi/dependencies/utils.py: syntax error: invalid syntax. Perhaps you forgot a comma? (<unknown>, line 807)
+   unresolved fastapi_14455 | fastapi/openapi/utils.py: look at: import is never used: OAuth2 in module
+   unresolved fastapi_14609 | fastapi/_compat/main.py: look at: import is never used: lenient_issubclass in module; fastapi/_compat/main.py: look at: import is never used: sys in module; fastapi/_compat/v2.py: undefined name: RequestErrorModel in _normalize_errors; fastapi/encoders.py: und
+   unresolved fastapi_14616 | fastapi/dependencies/utils.py: look at: print left in the code: print(f'DEBUG: field={field.name}, is_seq={is_sequence_field in module
+   unresolved fastapi_14978 | fastapi/routing.py: syntax error: unexpected indent (<unknown>, line 373)
+   unresolved fastapi_15588 | PATCH DID NOT APPLY error: corrupt binary patch at <stdin>:14: 
+error: No valid patches in input (allow with "--allow-em
+   unresolved fastapi_15785 | fastapi/applications.py: look at: import is never used: Iterator in module; fastapi/routing.py: syntax error: invalid syntax (<unknown>, line 2011)
+   unresolved httpx_3672 | src/httpx/_parsers.py: syntax error: unexpected indent (<unknown>, line 382)
+   resolved   requests_7505 | src/requests/models.py: look at: import is never used: _SupportsRead in module; src/requests/utils.py: look at: import is never used: _SupportsItems in module
+   unresolved rich_3772 | rich/traceback.py: syntax error: invalid syntax (<unknown>, line 135)
+   unresolved rich_4070 | rich/console.py: syntax error: unmatched ')' (<unknown>, line 1317); rich/logging.py: syntax error: invalid syntax (<unknown>, line 18)
+   warned on 12/54 unresolved patches and 2/51 correct ones
+     corrupt binary patch at <stdin>:14                      unresolved 1
+     look at: import is never used                           unresolved 4
+     look at: import is never used                           correct 1
+     look at: parameter is never used                        unresolved 1
+     look at: print left in the code                         unresolved 1
+     syntax error                                            unresolved 6
+     undefined name                                          unresolved 2
+     undefined name                                          correct 1
+
+results/openrouter-fp8/swe-agent
+   unresolved fastapi_13786 | fastapi/security/api_key.py: look at: import is never used: HTTP_403_FORBIDDEN in module
+   resolved   fastapi_14372 | fastapi/dependencies/utils.py: look at: import is never used: copy in module
+   unresolved fastapi_14609 | fastapi/_compat/main.py: look at: import is never used: lenient_issubclass in module; fastapi/_compat/main.py: look at: import is never used: sys in module; fastapi/_compat/shared.py: look at: import is never used: PYDANTIC_VERSION in module
+   unresolved rich_3930 | rich/cells.py: look at: import is never used: Iterable in module
+   unresolved rich_3938 | rich/console.py: undefined name: justify in __init__; rich/console.py: undefined name: options in __init__; rich/console.py: undefined name: overflow in __init__; rich/console.py: undefined name: pick_bool in __init__; rich/console.py: look at: parameter is ne
+   unresolved rich_3944 | rich/console.py: look at: import is never used: _SVG_FONT_FAMILY in module
+   warned on 5/51 unresolved patches and 1/52 correct ones
+     look at: import is never used                           unresolved 4
+     look at: import is never used                           correct 1
+     look at: parameter is never used                        unresolved 1
+     undefined name                                          unresolved 1
+
+results/openrouter-fp8/auto-code-rover
+   unresolved fastapi_13713 | fastapi/openapi/utils.py: look at: parameter is never used: external_docs in get_openapi
+   unresolved fastapi_13786 | fastapi/security/api_key.py: look at: import is never used: HTTP_403_FORBIDDEN in module
+   unresolved fastapi_14605 | fastapi/routing.py: undefined name: FastAPIDeprecationWarning in __init__
+   unresolved fastapi_14609 | fastapi/_compat/v2.py: undefined name: may_v1 in validate
+   unresolved fastapi_15280 | fastapi/applications.py: undefined name: params in FastAPI
+   unresolved rich_3063 | rich/markup.py: syntax error: unexpected character after line continuation character (<unknown>, line 60)
+   warned on 6/58 unresolved patches and 0/50 correct ones
+     look at: import is never used                           unresolved 1
+     look at: parameter is never used                        unresolved 1
+     syntax error                                            unresolved 1
+     undefined name                                          unresolved 3
+
+results/openrouter-fp8/agentless
+   unresolved fastapi_14372 | fastapi/params.py: syntax error: invalid syntax (<unknown>, line 770)
+   unresolved fastapi_14986 | fastapi/applications.py: look at: parameter is never used: req in openapi
+   resolved   requests_7502 | src/requests/models.py: look at: import is never used: _SupportsRead in module
+   warned on 2/37 unresolved patches and 1/44 correct ones
+     look at: import is never used                           correct 1
+     look at: parameter is never used                        unresolved 1
+     syntax error                                            unresolved 1
+
+reference patches
+   resolved   fastapi_14099 | fastapi/routing.py: look at: parameter is never used: receive in app; fastapi/routing.py: look at: parameter is never used: send in app
+   resolved   fastapi_14609 | fastapi/utils.py: look at: parameter is never used: cloned_types in create_cloned_field; fastapi/utils.py: look at: parameter is never used: required in create_model_field; fastapi/utils.py: look at: parameter is never used: version in create_model_field
+   warned on 0/0 unresolved patches and 2/128 correct ones
+     look at: parameter is never used                        correct 2

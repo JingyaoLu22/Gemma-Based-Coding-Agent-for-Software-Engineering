@@ -1,0 +1,45 @@
+task,cause,recoverable,note
+fastapi_11355,api_semantics,medium,get_type_hints drops Annotated metadata
+fastapi_13713,unstated_contract,low,test needs the name openapi_external_docs; the issue says external_docs
+fastapi_13786,incomplete,medium,parameter added in 1 of 11 files and never used
+fastapi_14099,incomplete,medium,1 of 5 files; the changed logic is also wrong
+fastapi_14246,logic,medium,wrong OpenAPI output in one of 15 tests
+fastapi_14258,unstated_contract,low,raises FastAPIError where the test expects AssertionError
+fastapi_14306,incomplete,medium,endpoint context never reaches the error text in some paths
+fastapi_14371,incomplete,medium,1 of 4 files
+fastapi_14448,edge_cases,medium,async wrapped generators and class instances missed
+fastapi_14455,root_cause,medium,merged the definitions instead of the operation security; debug print left in
+fastapi_14479,unstated_contract,low,message differs in wording only
+fastapi_14605,broken_code,high,escaped quotes give a SyntaxError
+fastapi_14609,broken_code,medium,NameError after a half-done removal over 20 files
+fastapi_14616,incomplete,high,only the import was added
+fastapi_14791,unstated_contract,low,extra additionalProperties in the schema
+fastapi_14953,incomplete,medium,1 of 4 files; first edit at the last call
+fastapi_14962,incomplete,medium,2 of 3 files
+fastapi_14964,regression,high,new __init__ with *args breaks status_code inspection
+fastapi_14978,incomplete,medium,APIRouter argument missing
+fastapi_14986,broken_code,high,local name html shadows the module
+fastapi_15030,unstated_contract,low,module name fastapi.sse not stated
+fastapi_15280,incomplete,medium,1 of 2 files; first edit at the last call
+fastapi_15588,unstated_contract,low,behaviour right; message wording differs
+fastapi_15745,incomplete,low,large refactor with a private class imported by the test
+fastapi_15763,regression,medium,removed the whole validation instead of narrowing it
+fastapi_15785,unstated_contract,low,RouteContext not mentioned in the issue
+fastapi_15800,unstated_contract,low,fallback argument and 404 behaviour not mentioned in the issue
+httpx_3672,broken_code,medium,try without a body; first edit at the last call
+rich_3052,edge_cases,medium,accepts the choice but returns the typed spelling
+rich_3061,unstated_contract,low,extend_style not mentioned in the issue; spans also wrong
+rich_3064,root_cause,low,issue is only a link
+rich_3468,api_semantics,medium,exit status 120 from the flush at interpreter exit
+rich_3471,root_cause,low,issue is only a link
+rich_3486,broken_code,medium,parameter named traceback shadows the module
+rich_3535,unstated_contract,low,box drawing range not mentioned in the issue
+rich_3675,unstated_contract,low,meaning of the values 0 and 1 not stated
+rich_3772,root_cause,medium,wraps the recursion in try instead of tracking visited exceptions
+rich_3782,root_cause,low,issue is only a link
+rich_3930,incomplete,low,26 files with generated tables
+rich_3934,logic,medium,newline still written for an empty render
+rich_3942,unstated_contract,low,exact style values not stated
+rich_3953,edge_cases,low,control characters missed; issue is only links
+rich_4006,edge_cases,medium,leading joiners lose their span
+rich_4077,api_semantics,medium,asks the console instead of the wrapped file

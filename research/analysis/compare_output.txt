@@ -1,0 +1,75 @@
+finished runs: {'E0': 128, 'E5': 124, 'E10': 124, 'E11': 124} | finished in every arm: 124
+
+on the common tasks                                   E0                E5               E10               E11
+resolved                                  56/124 (45.2%)    50/124 (40.3%)    52/124 (41.9%)    52/124 (41.9%)
+empty patches                                         16                22                19                18
+right file, wrong patch                               41                40                44                43
+wrong file only                                       11                12                 9                11
+first successful edit, median call                  15.0                16                15              14.0
+first source edit, median call                      15.5              16.0                15              14.0
+no successful edit                                    14                19                19                18
+calls left after it, median                         13.0                12                13              14.0
+helper installed                                99 (80%)        124 (100%)         123 (99%)         122 (98%)
+helper called before install                         117                 1                 5                 5
+failed edits / edits                              56/268           135/348           118/349           105/358
+same edit failed twice running                        10                23                23                12
+verification tried after last edit                    92                90                90                88
+  and the last one passed                       83 (67%)          75 (60%)          75 (60%)          77 (62%)
+  resolved when it passed                          45/83             40/75             37/75             43/77
+  resolved when it failed                            5/9              6/15              9/15              4/11
+  resolved when none was tried                      6/32              4/34              6/34              5/36
+`check` without a test target                         32                20                16                15
+tool calls, median                                  25.5              26.0              25.0              25.0
+runs at the call limit                                49                47                40                43
+minutes, median / max                          4.0 / 9.7         1.9 / 7.6         1.9 / 8.6        2.0 / 10.1
+runs over 8 minutes                                    3                 0                 1                 2
+cost, dollars                                       2.87              2.96              3.06              3.09
+ended by a broken reply                                0                 3                 5                 5
+other errors                                           2                 1                 4                 4
+lost replies, retried                                  0               209               426               369
+failed requests                                        0                 0                 0                 0
+replies from another provider                       0.7%              3.2%              5.0%              5.0%
+resolved, fastapi                                  24/63             22/63             24/63             25/63
+resolved, httpx                                      0/1               0/1               1/1               0/1
+resolved, requests                                 12/13             11/13             10/13              9/13
+resolved, rich                                     20/47             17/47             17/47             18/47
+
+E0 -> E5 on 124 tasks: 56 -> 50, difference -4.8%
+  wins 6, losses 12, exact McNemar p = 0.238
+  95% interval: Agresti-Min [-11.5%, +2.0%], bootstrap [-11.3%, +1.6%]
+  gained: fastapi_11194 fastapi_14459 fastapi_14791 rich_3130 rich_3521 rich_4077
+  lost:   fastapi_12942 fastapi_14297 fastapi_14485 fastapi_5077 fastapi_9753 requests_7427 rich_2725 rich_3180 rich_3480 rich_3506 rich_3944 rich_4075
+
+E0 -> E5 on 121 tasks without runs ended by a broken reply: 55 -> 50, difference -4.1%
+  wins 6, losses 11, exact McNemar p = 0.332
+  95% interval: Agresti-Min [-10.8%, +2.7%], bootstrap [-10.7%, +2.5%]
+
+E0 -> E10 on 124 tasks: 56 -> 52, difference -3.2%
+  wins 7, losses 11, exact McNemar p = 0.481
+  95% interval: Agresti-Min [-9.9%, +3.6%], bootstrap [-9.7%, +3.2%]
+  gained: fastapi_11194 fastapi_14419 fastapi_14791 fastapi_5624 httpx_3672 rich_3130 rich_4077
+  lost:   fastapi_14303 fastapi_14492 fastapi_5077 fastapi_9425 requests_7328 requests_7427 rich_3180 rich_3480 rich_3777 rich_3944 rich_4075
+
+E0 -> E10 on 119 tasks without runs ended by a broken reply: 52 -> 52, difference +0.0%
+  wins 7, losses 7, exact McNemar p = 1.000
+  95% interval: Agresti-Min [-6.3%, +6.3%], bootstrap [-5.9%, +5.9%]
+
+E10 -> E11 on 124 tasks: 52 -> 52, difference +0.0%
+  wins 7, losses 7, exact McNemar p = 1.000
+  95% interval: Agresti-Min [-6.0%, +6.0%], bootstrap [-5.6%, +5.6%]
+  gained: fastapi_14303 fastapi_14430 fastapi_9425 requests_7328 rich_3471 rich_3480 rich_3521
+  lost:   fastapi_13207 fastapi_9753 httpx_3672 requests_7502 requests_7505 rich_3130 rich_3676
+
+E10 -> E11 on 117 tasks without runs ended by a broken reply: 50 -> 50, difference +0.0%
+  wins 5, losses 5, exact McNemar p = 1.000
+  95% interval: Agresti-Min [-5.5%, +5.5%], bootstrap [-5.1%, +5.1%]
+
+E0 -> E11 on 124 tasks: 56 -> 52, difference -3.2%
+  wins 8, losses 12, exact McNemar p = 0.503
+  95% interval: Agresti-Min [-10.3%, +3.9%], bootstrap [-10.5%, +4.0%]
+  gained: fastapi_11194 fastapi_14419 fastapi_14430 fastapi_14791 fastapi_5624 rich_3471 rich_3521 rich_4077
+  lost:   fastapi_13207 fastapi_14492 fastapi_5077 fastapi_9753 requests_7427 requests_7502 requests_7505 rich_3180 rich_3676 rich_3777 rich_3944 rich_4075
+
+E0 -> E11 on 119 tasks without runs ended by a broken reply: 52 -> 52, difference +0.0%
+  wins 8, losses 8, exact McNemar p = 1.000
+  95% interval: Agresti-Min [-6.7%, +6.7%], bootstrap [-6.7%, +6.7%]

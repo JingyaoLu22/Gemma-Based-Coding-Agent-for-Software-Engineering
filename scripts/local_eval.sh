@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Evaluate an agent directory on the public tasks, with hosted Gemma standing in for the competition model.
+# Evaluate an agent directory on the public tasks, with hosted Gemma standing in for the competition model:
+# on OpenRouter when .env sets OPENROUTER_API_KEY, otherwise on the Gemini API with GEMINI_API_KEY.
 # Usage: scripts/local_eval.sh AGENT_DIR RESULTS_DIR [swegemma eval options, e.g. --task-ids rich_4070 rich_4077]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,10 +20,13 @@ PYTHON=.venv-harness/bin/python
 if [[ -f .env ]]; then
   set -a; source .env; set +a
 fi
-: "${GEMINI_API_KEY:?set GEMINI_API_KEY in .env}"
+if [[ -z "${OPENROUTER_API_KEY:-}${GEMINI_API_KEY:-}" ]]; then
+  echo "Set OPENROUTER_API_KEY or GEMINI_API_KEY in .env" >&2
+  exit 1
+fi
 
 # PROXY_BASE_URL uses a proxy that is already running, shared with other runs; otherwise this run
-# starts its own. PROXY_ARGS passes options to it, e.g. PROXY_ARGS="--max-wait 2400" on the free API tier.
+# starts its own. PROXY_ARGS passes options to it, e.g. PROXY_ARGS="--max-wait 2400" on the Gemini free tier.
 if [[ -n "${PROXY_BASE_URL:-}" ]]; then
   BASE_URL="$PROXY_BASE_URL"
 else

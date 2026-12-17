@@ -1,0 +1,10 @@
+E0: skill text read in 100/128 runs; edits with markers 56/68 accepted, without 0/13; calls lost to rejected helper edits 25; calls to a non-existent tool 0
+E5: skill text read in 0/124 runs; edits with markers 1/1 accepted, without 0/109; calls lost to rejected helper edits 109; calls to a non-existent tool 29
+   with a rejected unmarked edit: 51 tasks, E0 34, E5 33; +4 -5
+   without: 73 tasks, E0 22, E5 17; +2 -7
+E10: skill text read in 0/124 runs; edits with markers 0/0 accepted, without 0/91; calls lost to rejected helper edits 91; calls to a non-existent tool 51
+   with a rejected unmarked edit: 37 tasks, E0 26, E10 28; +3 -1
+   without: 87 tasks, E0 30, E10 24; +4 -10
+E11: skill text read in 0/124 runs; edits with markers 0/0 accepted, without 0/66; calls lost to rejected helper edits 66; calls to a non-existent tool 65
+   with a rejected unmarked edit: 32 tasks, E0 20, E11 22; +4 -2
+   without: 92 tasks, E0 36, E11 30; +4 -10

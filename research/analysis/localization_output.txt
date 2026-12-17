@@ -1,0 +1,40 @@
+
+issue queries, 126 tasks
+variant                      R@1   R@3   R@5   MRR macro MRR  func lines chars   sec build
+A original                  0.33  0.49  0.54  0.51      0.57  0.21  0.09  2619  0.32  0.00
+B lexical (phrase+path)     0.32  0.43  0.50  0.50      0.54   nan   nan   nan   nan   nan
+C exact AST only            0.33  0.41  0.43  0.44      0.49   nan   nan   nan   nan   nan
+D BM25 only                 0.35  0.51  0.55  0.52      0.61   nan   nan   nan   nan   nan
+E hybrid, no priors         0.42  0.57  0.63  0.60      0.69   nan   nan   nan   nan   nan
+F hybrid + imports          0.43  0.58  0.64  0.62      0.69   nan   nan   nan   nan   nan
+G hybrid (shipped)          0.43  0.58  0.66  0.62      0.70  0.39  0.21  3973  0.15  1.02
+H = G, size of A            0.43  0.58  0.66  0.62      0.70  0.39  0.11  2532   nan   nan
+  fastapi  A 0.41  B 0.45  C 0.32  D 0.41  E 0.46  F 0.52  G 0.49  (MRR)
+  rich     A 0.58  B 0.51  C 0.54  D 0.57  E 0.69  F 0.68  G 0.69  (MRR)
+  requests A 0.71  B 0.67  C 0.62  D 0.85  E 0.91  F 0.87  G 0.91  (MRR)
+  G vs A on reciprocal rank: 44 better, 26 worse
+  G-A MRR       +0.107  95% bootstrap interval [+0.044, +0.172]
+  G-A R@5       +0.114  95% bootstrap interval [+0.035, +0.195]
+  G-A functions +0.189  95% bootstrap interval [+0.122, +0.261]
+  H-A functions +0.189  95% bootstrap interval [+0.122, +0.261]
+  H-A coverage  +0.027  95% bootstrap interval [-0.013, +0.068]
+
+agent queries, 81 tasks
+variant                      R@1   R@3   R@5   MRR macro MRR  func lines chars   sec build
+A original                  0.45  0.56  0.59  0.62      0.73  0.16  0.11  2135  0.18  0.00
+B lexical (phrase+path)     0.43  0.55  0.61  0.63      0.71   nan   nan   nan   nan   nan
+C exact AST only            0.37  0.41  0.41  0.47      0.56   nan   nan   nan   nan   nan
+D BM25 only                 0.34  0.44  0.55  0.49      0.62   nan   nan   nan   nan   nan
+E hybrid, no priors         0.48  0.55  0.61  0.64      0.75   nan   nan   nan   nan   nan
+F hybrid + imports          0.48  0.57  0.60  0.65      0.76   nan   nan   nan   nan   nan
+G hybrid (shipped)          0.49  0.60  0.65  0.67      0.77  0.35  0.20  3766  0.11  1.03
+H = G, size of A            0.49  0.60  0.65  0.67      0.77  0.35  0.07  2078   nan   nan
+  fastapi  A 0.54  B 0.59  C 0.34  D 0.37  E 0.48  F 0.50  G 0.53  (MRR)
+  rich     A 0.64  B 0.61  C 0.59  D 0.56  E 0.77  F 0.78  G 0.78  (MRR)
+  requests A 1.00  B 0.94  C 0.75  D 0.94  E 1.00  F 1.00  G 1.00  (MRR)
+  G vs A on reciprocal rank: 24 better, 12 worse
+  G-A MRR       +0.043  95% bootstrap interval [-0.024, +0.110]
+  G-A R@5       +0.063  95% bootstrap interval [-0.010, +0.143]
+  G-A functions +0.195  95% bootstrap interval [+0.118, +0.276]
+  H-A functions +0.195  95% bootstrap interval [+0.118, +0.276]
+  H-A coverage  -0.039  95% bootstrap interval [-0.084, -0.004]

@@ -16,7 +16,7 @@ The published agent designs and benchmarks this project compares against, how th
 
 SWE-bench and its variants measure the whole agent: navigation, editing and verification inside a repository. LiveCodeBench measures single-shot coding ability on self-contained problems, so it separates model quality from harness quality. Google reports 80.0% on LiveCodeBench v6 for Gemma 4 31B in the [model card](https://huggingface.co/google/Gemma-4-31B) and publishes no SWE-bench figure.
 
-A laptop cannot serve the 31B model; the competition runs it on four L4 GPUs. Local runs use Gemma on the Gemini API instead (see the README). With the competition's 8-minute limit, the free API tier allowed only 2 to 6 model calls per task, so no patch came out. Local batch runs therefore allow 30 minutes per task and keep the 28-call cap.
+A laptop cannot serve the 31B model; the competition runs it on four L4 GPUs. Local runs use a hosted Gemma instead, on OpenRouter or the Gemini API (see the README). With the competition's 8-minute limit, the Gemini free tier allowed only 2 to 6 model calls per task, so no patch came out. Local batch runs therefore allow 30 minutes per task and keep the 28-call cap.
 
 ## Baseline methods
 

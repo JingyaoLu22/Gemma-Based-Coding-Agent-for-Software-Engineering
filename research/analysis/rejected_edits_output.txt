@@ -1,0 +1,4 @@
+E5-direct-setup {'no complete heredoc, so nothing to parse': 26, 'accepted': 61, 'still not a block': 8, 'parsed, text not unique or not found': 7}
+E10-combined {'no complete heredoc, so nothing to parse': 11, 'accepted': 69, 'parsed, text not unique or not found': 6, 'still not a block': 1}
+E11-combined-early-edit {'no complete heredoc, so nothing to parse': 14, 'accepted': 39, 'parsed, text not unique or not found': 1, 'still not a block': 3}
+all {'no complete heredoc, so nothing to parse': 51, 'accepted': 169, 'still not a block': 12, 'parsed, text not unique or not found': 14} accepted 169/246
